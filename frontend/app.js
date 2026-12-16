@@ -37,18 +37,38 @@ function route() {
 
 function ecranAccueil() {
   app.innerHTML = `
-  <section class="hero">
-    <h1>Vos mesures de tailleur, avec deux photos</h1>
-    <p>Une photo de face, une photo de profil, votre taille et votre poids. L'application estime 9 mesures pour une veste et un pantalon, puis le tailleur les vérifie avant de couper le tissu.</p>
-    <div class="ruban" aria-hidden="true"></div>
+  <section class="hero accueil-hero">
+    <div class="hero-texte">
+      <p class="eyebrow">CTM-DIGITALISER · INNOVATION SUR MESURE</p>
+      <h1>Votre prise de mesure,<br>directement depuis chez vous</h1>
+      <p class="hero-copy">Plus besoin de mètre ruban ni de tiers. Notre outil à caméra réalise vos mesures en quelques minutes, avec la précision d'un professionnel.</p>
+      <div class="hero-etapes"><span>1. Prenez une photo</span><span>2. Photo de face</span><span>3. Photo de profil</span></div>
+      <button class="cta-or" id="aller-client">Commencer la prise de mesure</button>
+      <p class="assurance">Solution confidentielle · Résultat vérifié par le tailleur</p>
+    </div>
+    <div class="visuel-mesure" aria-label="Aperçu de la prise de mesure">
+      <div class="visuel-haut"><span>Capture en direct</span><span class="statut">Cadre valide</span></div>
+      <div class="visuel-corps">
+        <div class="cadre-silhouette">
+          <svg viewBox="0 0 120 220" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="22" r="13"/><path d="M60 38v70M38 46h44M38 46l-14 56M82 46l14 56M60 108l-16 100M60 108l16 100"/><path d="M60 38l-22 8M60 38l22 8M60 108l-22 0M60 108l22 0" stroke="#d7b86a"/></g></svg>
+        </div>
+        <div class="mesures-apercu">
+          <p><span>Carrure</span><b>46,5 cm</b></p>
+          <p><span>Poitrine</span><b>102,3 cm</b></p>
+          <p><span>Taille</span><b>88,0 cm</b></p>
+          <p><span>Bassin</span><b>104,0 cm</b></p>
+        </div>
+      </div>
+    </div>
   </section>
-  <div class="choix">
-    <button id="aller-client"><span><b>Je suis client</b>Me faire mesurer (environ 5 minutes, avec une personne pour prendre les photos)</span></button>
-    <button class="sec" id="aller-tailleur"><span><b>Espace tailleur</b>Relire, corriger et valider les mesures reçues</span></button>
-  </div>
-  <p class="petit" style="margin-top:24px">Version 1 : hommes adultes, veste et pantalon. Les mesures sont des pré-mesures : le tailleur les valide toujours.</p>`;
+  <div class="choix accueil-actions">
+    <button id="aller-client-secondaire"><span><b>Je suis client</b>Me faire mesurer en quelques minutes</span></button>
+    <button class="sec" id="aller-tailleur"><span><b>Espace tailleur</b>Relire, corriger et valider les mesures</span></button>
+  </div>`;
   $("#aller-client").onclick = () => { client = nouveauClient(); location.hash = "client"; };
+  $("#aller-client-secondaire").onclick = () => { client = nouveauClient(); location.hash = "client"; };
   $("#aller-tailleur").onclick = () => { location.hash = "tailleur"; };
+  const entree = $("#entree-mesure"); if (entree) entree.onclick = () => { client = nouveauClient(); location.hash = "client"; };
 }
 
 // ---------------- Parcours client ----------------
@@ -254,16 +274,59 @@ function etapeResultat() {
   ${M.MESURES.map(([k, lib, expl]) => `<tr><td>${lib}${expl ? `<div class="petit">${expl}</div>` : ""}</td><td class="n grandes">${cm(r.corrigees[k])} <span class="petit">cm</span></td></tr>`).join("")}
   </tbody></table>
   <p class="petit">${avecCal ? `Estimations corrigées avec les ${cal.n} clients déjà validés par le tailleur.` : "Estimations brutes : l'outil n'a pas encore appris des corrections du tailleur."} Ce sont des pré-mesures, le tailleur les vérifie.</p></div>
-  <details class="carte"><summary>Vous avez un mètre ruban ? Ajoutez vos propres mesures (facultatif)</summary>
-    <p class="aide">Les tours sont les mesures les plus difficiles à estimer sur photo. Si vous pouvez, mesurez au moins le tour de taille.</p>
-    ${M.MESURES.filter(([k]) => k.startsWith("tour_")).map(([k, lib]) => `<label for="m-${k}">${lib} (cm)</label><input id="m-${k}" inputmode="decimal" value="${esc(c.manuel[k] ?? "")}">`).join("")}
+  <details class="carte"><summary>Vous avez un mètre ruban ? Ajoutez vos mesures (facultatif)</summary>
+    <h3>Veste / Haut du corps</h3>
+    <label for="m-carrure"><b>1. Carrure / Épaules</b></label>
+    <p class="aide">Mesurer d'un bord de l'épaule à l'autre, en passant dans le dos. Une veste existante peut aider.</p>
+    <input id="m-carrure" inputmode="decimal" placeholder="cm" value="${esc(c.manuel.carrure ?? "")}">
+    <label for="m-longueur_manche"><b>2. Manche</b></label>
+    <p class="aide">Placer le mètre là où la manche rejoint le corps de la veste et mesurer jusqu'à la longueur souhaitée.</p>
+    <input id="m-longueur_manche" inputmode="decimal" placeholder="cm" value="${esc(c.manuel.longueur_manche ?? "")}">
+    <label for="m-longueur_veste"><b>3. Longueur de veste</b></label>
+    <p class="aide">Mesurer depuis l'extrémité supérieure de l'épaule, près du cou, jusqu'à la longueur souhaitée.</p>
+    <input id="m-longueur_veste" inputmode="decimal" placeholder="cm" value="${esc(c.manuel.longueur_veste ?? "")}">
+    <label for="m-tour_poitrine"><b>4. Tour de poitrine</b></label>
+    <p class="aide">Mesurer autour de la partie la plus large de la poitrine, sans gonfler le torse.</p>
+    <input id="m-tour_poitrine" inputmode="decimal" placeholder="cm" value="${esc(c.manuel.tour_poitrine ?? "")}">
+    <label for="m-tour_ventre"><b>5. Ventre / Taille haute</b></label>
+    <p class="aide">Mesurer autour de la partie la plus large du ventre.</p>
+    <input id="m-tour_ventre" inputmode="decimal" placeholder="cm" value="${esc(c.manuel.tour_ventre ?? "")}">
+    <label for="m-tour_biceps"><b>6. Tour du biceps</b></label>
+    <p class="aide">Mesurer autour de la partie la plus large du biceps.</p>
+    <input id="m-tour_biceps" inputmode="decimal" placeholder="cm" value="${esc(c.manuel.tour_biceps ?? "")}">
+    <h3>Pantalon / Bas du corps</h3>
+    <label for="m-tour_taille_pantalon"><b>7. Tour de taille pantalon</b></label>
+    <p class="aide">Mesurer à l'endroit choisi pour porter le pantalon, ajusté sans serrer ni laisser trop de jeu.</p>
+    <input id="m-tour_taille_pantalon" inputmode="decimal" placeholder="cm" value="${esc(c.manuel.tour_taille_pantalon ?? "")}">
+    <label for="m-tour_hanches"><b>8. Bassin / Fessiers</b></label>
+    <p class="aide">Mesurer autour de la partie la plus large du bassin ou des fessiers.</p>
+    <input id="m-tour_hanches" inputmode="decimal" placeholder="cm" value="${esc(c.manuel.tour_hanches ?? "")}">
+    <label for="m-tour_genou"><b>9. Tour du genou</b></label>
+    <p class="aide">Mesurer autour de la rotule, ajusté, en laissant l'espace d'un doigt.</p>
+    <input id="m-tour_genou" inputmode="decimal" placeholder="cm" value="${esc(c.manuel.tour_genou ?? "")}">
+    <label for="m-ouverture_jambe"><b>10. Bas de jambe / Ouverture</b></label>
+    <p class="aide">Mesurer d'un côté à l'autre, puis multiplier cette mesure par 2.</p>
+    <input id="m-ouverture_jambe" inputmode="decimal" placeholder="cm" value="${esc(c.manuel.ouverture_jambe ?? "")}">
+    <label for="m-tour_cuisse"><b>11. Tour de cuisse</b></label>
+    <p class="aide">Repérer la partie la plus large de la cuisse puis mesurer autour.</p>
+    <input id="m-tour_cuisse" inputmode="decimal" placeholder="cm" value="${esc(c.manuel.tour_cuisse ?? "")}">
+    <label for="m-longueur_pantalon"><b>12. Longueur de pantalon</b></label>
+    <p class="aide">Mesurer depuis la taille jusqu'au sol ou jusqu'à la longueur souhaitée en portant vos chaussures.</p>
+    <input id="m-longueur_pantalon" inputmode="decimal" placeholder="cm" value="${esc(c.manuel.longueur_pantalon ?? "")}">
   </details>
   <div id="err"></div>
   <div class="actions"><button class="sec" id="refaire">Reprendre les photos</button><button id="envoyer">Envoyer au tailleur</button></div>`;
   $("#refaire").onclick = () => { c.face = c.profil = c.resultat = null; aller(4); };
   $("#envoyer").onclick = async () => {
     const b = $("#envoyer"); b.disabled = true; b.textContent = "Envoi…";
-    for (const [k] of M.MESURES) { const el = $("#m-" + k); if (el) { const v = num(el.value); if (isFinite(v)) c.manuel[k] = v; else delete c.manuel[k]; } }
+    for (const [k] of M.MESURES) {
+      const el = $("#m-" + k);
+      if (el) {
+        const v = num(el.value);
+        if (isFinite(v)) c.manuel[k] = v;
+        else delete c.manuel[k];
+      }
+    }
     const arrondi = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === "number" && isFinite(v)).map(([k, v]) => [k, Math.round(v * 10) / 10]));
     const maintenant = new Date();
     const d = {

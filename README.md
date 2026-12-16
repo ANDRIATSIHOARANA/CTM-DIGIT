@@ -1,7 +1,7 @@
 # Application de prise de mesure à distance (V1)
 
 Un client se fait mesurer avec **2 photos (face + profil), sa taille et son poids**.
-L'application estime **9 mesures** (fiche finale V1, hommes adultes, veste et pantalon) et le
+L'application estime **12 mesures** (fiche finale V1, hommes adultes, veste et pantalon) et le
 **tailleur relit, corrige et valide** dans son espace.
 
 ## Ce qu'il y a dans ce dossier

@@ -8,10 +8,13 @@ export const MESURES = [
   ["longueur_manche", "Manche", "pointe d'épaule → os du poignet, bras tendu", 1.5],
   ["longueur_veste", "Longueur veste", "haut de l'épaule côté cou → bas des fesses", 1.5],
   ["tour_poitrine", "Tour de poitrine", "", 3],
-  ["tour_taille", "Tour de taille (veste)", "au nombril", 3],
+  ["tour_ventre", "Tour du ventre", "partie la plus large du ventre", 3],
+  ["tour_biceps", "Tour du biceps", "partie la plus large du biceps", 3],
   ["tour_taille_pantalon", "Tour de taille (pantalon)", "ceinture, sous le nombril", 3],
-  ["tour_hanches", "Tour de hanches", "", 3],
-  ["entrejambe", "Entrejambe", "fourche → sol, pieds nus", 1.5],
+  ["tour_hanches", "Bassin / Fessiers", "partie la plus large du bassin", 3],
+  ["tour_genou", "Tour du genou", "autour de la rotule", 3],
+  ["ouverture_jambe", "Ouverture de jambe", "d'un côté à l'autre, puis x2", 1.5],
+  ["tour_cuisse", "Tour de cuisse", "partie la plus large de la cuisse", 3],
   ["longueur_pantalon", "Longueur pantalon", "ceinture côté → sol", 1.5],
 ];
 
@@ -177,6 +180,40 @@ function colonnesOccupees(m) {
 }
 function somme(m) { let s = 0; for (let i = 0; i < m.d.length; i++) s += m.d[i]; return s; }
 
+function intervalleAuRang(m, y, x) {
+  if (y < 0 || y >= m.h) return null;
+  let debut = -1;
+  for (let x0 = 0; x0 <= m.w; x0++) {
+    const plein = x0 < m.w && !!m.d[y * m.w + x0];
+    if (plein && debut < 0) debut = x0;
+    if (!plein && debut >= 0) {
+      const fin = x0 - 1;
+      if (debut <= x && x <= fin) return [debut, fin];
+      debut = -1;
+    }
+  }
+  let meilleur = null;
+  let distance = Infinity;
+  debut = -1;
+  for (let x0 = 0; x0 <= m.w; x0++) {
+    const plein = x0 < m.w && !!m.d[y * m.w + x0];
+    if (plein && debut < 0) debut = x0;
+    if (!plein && debut >= 0) {
+      const fin = x0 - 1;
+      const centre = (debut + fin) / 2;
+      const ecart = Math.abs(centre - x);
+      if (ecart < distance) { distance = ecart; meilleur = [debut, fin]; }
+      debut = -1;
+    }
+  }
+  return meilleur;
+}
+
+function largeurAuRang(m, y, x) {
+  const intervalle = intervalleAuRang(m, y, x);
+  return intervalle ? intervalle[1] - intervalle[0] + 1 : NaN;
+}
+
 function hautEpauleCou(m, pts, hPx) {
   const ep = milieu(pts[EP_G], pts[EP_D]), ys = [];
   for (const e of [EP_G, EP_D]) {
@@ -253,34 +290,50 @@ export function analyserFace(m, pts, tailleCm) {
   const [lC, colleC] = largeur(yC);
   if (colleC) a.alertes.push("mains ou bras collés au niveau de la ceinture");
 
-  // Entrejambe : on remonte depuis le sol entre les chevilles jusqu'à toucher le corps
-  const xEj = clamp(Math.round((pts[CH_G][0] + pts[CH_D][0]) / 2), 0, m.w - 1);
-  let yEj = null;
-  for (let y = Math.min(sol, m.h - 1); y >= Math.floor(ha[1]); y--) {
-    let plein = true;
-    for (let k = Math.max(y - 3, 0); k <= y; k++) if (!m.d[k * m.w + xEj]) { plein = false; break; }
-    if (plein) { yEj = y; break; }
-  }
-  if (yEj === null || (sol - yEj) < 0.30 * hPx) {
-    a.alertes.push("entrejambe mal visible (jambes trop serrées ?) : estimation par les hanches");
-    yEj = ha[1] + 0.10 * hPx; // HYPOTHÈSE
-  }
+  const yBicepsG = pts[EP_G][1] + 0.42 * (pts[CO_G][1] - pts[EP_G][1]);
+  const yBicepsD = pts[EP_D][1] + 0.42 * (pts[CO_D][1] - pts[EP_D][1]);
+  const yBiceps = Math.round((yBicepsG + yBicepsD) / 2);
+  const lBicepsG = largeurAuRang(m, yBiceps, pts[EP_G][0] + 0.42 * (pts[CO_G][0] - pts[EP_G][0]));
+  const lBicepsD = largeurAuRang(m, yBiceps, pts[EP_D][0] + 0.42 * (pts[CO_D][0] - pts[EP_D][0]));
+
+  const yGenou = Math.round((pts[GE_G][1] + pts[GE_D][1]) / 2);
+  const lGenouG = largeurAuRang(m, yGenou, pts[GE_G][0]);
+  const lGenouD = largeurAuRang(m, yGenou, pts[GE_D][0]);
+
+  const yCuisseG = pts[HA_G][1] + 0.55 * (pts[GE_G][1] - pts[HA_G][1]);
+  const yCuisseD = pts[HA_D][1] + 0.55 * (pts[GE_D][1] - pts[HA_D][1]);
+  const yCuisse = Math.round((yCuisseG + yCuisseD) / 2);
+  const lCuisseG = largeurAuRang(m, yCuisse, pts[HA_G][0] + 0.55 * (pts[GE_G][0] - pts[HA_G][0]));
+  const lCuisseD = largeurAuRang(m, yCuisse, pts[HA_D][0] + 0.55 * (pts[GE_D][0] - pts[HA_D][0]));
+
+  const yCheville = Math.round((pts[TA_G][1] + pts[TA_D][1]) / 2);
+  const lOuvertureG = largeurAuRang(m, yCheville, pts[TA_G][0]);
+  const lOuvertureD = largeurAuRang(m, yCheville, pts[TA_D][0]);
+
   const yCou = hautEpauleCou(m, pts, hPx);
   const bras = (e, c, p) => dist(pts[e], pts[c]) + dist(pts[c], pts[p]);
 
   a.px = {
     carrure: dist(pts[EP_G], pts[EP_D]),
     longueur_manche: (bras(EP_G, CO_G, PO_G) + bras(EP_D, CO_D, PO_D)) / 2,
-    longueur_veste: yEj - yCou,          // HYPOTHÈSE : bas des fesses ≈ niveau de l'entrejambe
-    entrejambe: sol - yEj,
+    longueur_veste: yH - yCou,
     longueur_pantalon: sol - yC,
     largeur_poitrine: lP, largeur_taille: lT, largeur_taille_pantalon: lC, largeur_hanches: lH,
+    largeur_biceps: (lBicepsG + lBicepsD) / 2,
+    largeur_genou: (lGenouG + lGenouD) / 2,
+    largeur_cuisse: (lCuisseG + lCuisseD) / 2,
+    largeur_ouverture: ((lOuvertureG + lOuvertureD) / 2) * 2,
   };
   a.niveaux = {
     poitrine: (sol - yP) / hPx, taille: (sol - yT) / hPx, taille_pantalon: (sol - yC) / hPx,
-    hanches: (sol - yH) / hPx, entrejambe: (sol - yEj) / hPx,
+    hanches: (sol - yH) / hPx,
+    biceps: (sol - yBiceps) / hPx,
+    genou: (sol - yGenou) / hPx,
+    cuisse: (sol - yCuisse) / hPx,
+    ouverture: (sol - yCheville) / hPx,
   };
-  a.y = { poitrine: yP, taille: yT, ceinture: yC, hanches: yH, entrejambe: yEj, "épaule-cou": yCou };
+  a.y = { poitrine: yP, taille: yT, ceinture: yC, hanches: yH, biceps: yBiceps,
+    genou: yGenou, cuisse: yCuisse, ouverture: yCheville, "épaule-cou": yCou };
   return a;
 }
 
@@ -291,7 +344,7 @@ export function analyserProfil(m, tailleCm, niveaux) {
   a.haut = haut; a.sol = sol;
   const hPx = sol - haut;
   a.echelle = tailleCm / hPx;
-  for (const nom of ["poitrine", "taille", "taille_pantalon", "hanches"]) {
+  for (const nom of ["poitrine", "taille", "taille_pantalon", "hanches", "biceps", "genou", "cuisse", "ouverture"]) {
     if (!(nom in niveaux)) continue;
     const y = sol - niveaux[nom] * hPx, yi = clamp(Math.round(y), 0, m.h - 1);
     let s = 0, n = 0;
@@ -313,13 +366,42 @@ export function combiner(face, profil) {
   const alertes = [...face.alertes, ...profil.alertes], m = {};
   if (!Object.keys(face.px).length) return { mesures: m, alertes };
   const s = face.echelle;
-  for (const k of ["carrure", "longueur_manche", "longueur_veste", "entrejambe", "longueur_pantalon"]) m[k] = face.px[k] * s;
+  for (const k of ["carrure", "longueur_manche", "longueur_veste", "longueur_pantalon"]) m[k] = face.px[k] * s;
   for (const nom of ["poitrine", "taille", "taille_pantalon", "hanches"]) {
     const l = (face.px["largeur_" + nom] ?? NaN) * s;
     const p = (profil.px["profondeur_" + nom] ?? NaN) * profil.echelle;
     m["largeur_" + nom] = l; m["profondeur_" + nom] = p;
     m["tour_" + nom] = (isNaN(l) || isNaN(p)) ? NaN : perimetreEllipse(l, p);
     if (!isNaN(l) && !isNaN(p) && !(0.4 < p / l && p / l < 1.6)) alertes.push(`rapport profondeur/largeur suspect au niveau ${nom}`);
+  }
+  m.tour_ventre = m.tour_taille_pantalon;
+  const plages = {
+    biceps: [5, 25, 0.25, 1.25],
+    genou: [10, 35, 0.25, 1.25],
+    cuisse: [25, 80, 0.30, 1.30],
+  };
+  for (const nom of ["biceps", "genou", "cuisse"]) {
+    const l = face.px["largeur_" + nom] * s;
+    const p = profil.px["profondeur_" + nom] * profil.echelle;
+    m["largeur_" + nom] = l;
+    m["profondeur_" + nom] = p;
+    const [lMin, lMax, rMin, rMax] = plages[nom];
+    const tour = isNaN(l) || isNaN(p) ? NaN : perimetreEllipse(l, p);
+    const rapport = l > 0 ? p / l : NaN;
+    if (!isFinite(tour) || l < lMin || l > lMax || rapport < rMin || rapport > rMax || tour < PLAUSIBLE["tour_" + nom][0] || tour > PLAUSIBLE["tour_" + nom][1]) {
+      m["tour_" + nom] = NaN;
+      alertes.push(`${nom} mal séparé sur les photos : saisie au mètre recommandée`);
+    } else {
+      m["tour_" + nom] = Math.round(tour * 10) / 10;
+    }
+  }
+  const lOuverture = face.px.largeur_ouverture * s;
+  m.largeur_ouverture = lOuverture;
+  if (!isFinite(lOuverture) || lOuverture < 15 || lOuverture > 50) {
+    m.ouverture_jambe = NaN;
+    alertes.push("ouverture de jambe mal visible : saisie au mètre recommandée");
+  } else {
+    m.ouverture_jambe = Math.round(lOuverture * 10) / 10;
   }
   for (const [k, lib] of MESURES) {
     const [a, b] = PLAUSIBLE[k], v = m[k];
@@ -330,8 +412,9 @@ export function combiner(face, profil) {
 
 // HYPOTHÈSE : fourchettes plausibles pour un homme adulte (cm) ; en dehors, la photo est sans doute mauvaise
 const PLAUSIBLE = {
-  carrure: [30, 60], longueur_manche: [45, 80], longueur_veste: [55, 100], tour_poitrine: [70, 150], tour_taille: [55, 150],
-  tour_taille_pantalon: [60, 150], tour_hanches: [70, 150], entrejambe: [55, 100], longueur_pantalon: [80, 125],
+  carrure: [30, 60], longueur_manche: [45, 80], longueur_veste: [55, 100], tour_poitrine: [70, 150],
+  tour_taille_pantalon: [60, 150], tour_hanches: [70, 150], longueur_pantalon: [80, 125],
+  tour_ventre: [55, 150], tour_biceps: [20, 70], tour_genou: [25, 70], ouverture_jambe: [15, 50], tour_cuisse: [40, 90],
 };
 
 export function confiance(alertes) {

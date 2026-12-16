@@ -13,8 +13,9 @@ from django.views.decorators.http import require_http_methods
 
 from .models import Demande, Reglage
 
-CLES_MESURES = ["carrure", "longueur_manche", "longueur_veste", "tour_poitrine", "tour_taille",
-                "tour_taille_pantalon", "tour_hanches", "entrejambe", "longueur_pantalon"]
+CLES_MESURES = ["carrure", "longueur_manche", "longueur_veste", "tour_poitrine",
+                "tour_taille_pantalon", "tour_hanches", "tour_ventre", "tour_biceps", "tour_genou",
+                "ouverture_jambe", "tour_cuisse", "longueur_pantalon"]
 CHAMPS_LIBRES = ["sexe", "coupe", "vetement", "consentement", "estimations", "corrigees", "manuelles",
                  "confiance", "alertes", "version_algo", "calibration_n"]
 
