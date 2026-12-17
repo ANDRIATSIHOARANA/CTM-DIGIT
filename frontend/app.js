@@ -1,7 +1,7 @@
 import * as M from "./mesure.js";
 import { stockage } from "./stockage.js";
 
-const VERSION_ALGO = "v1-photo-geometrie-2026-12-16";
+const VERSION_ALGO = "v2-photo-anthropometrie-2026-12-17";
 const JOURS_PHOTOS = 90; // HYPOTHÈSE : durée de conservation des photos, à fixer avec le tailleur
 const app = document.getElementById("app");
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -250,6 +250,27 @@ async function cameraDirecte(type, traiter) {
 }
 
 // ---- Résultat (étape 6) ----
+function plancheMensuration(r) {
+  const carte = (index) => {
+    const [cle, libelle, explication] = M.MESURES[index];
+    return `<div class="mesure-plan"><span class="numero">${index + 1}</span><div><b>${esc(libelle)}</b><small>${esc(explication || "Mesure automatique")}</small></div><strong>${cm(r.corrigees[cle])} cm</strong></div>`;
+  };
+  return `<section class="plan-mensuration">
+    <div class="plan-en-tete"><p>COSTARD MAISON · CTM-DIGITALISER</p><h3>SQUELETTE COMPLET DES MENSURATIONS</h3><span>12 mesures indispensables · Veste / Pantalon</span></div>
+    <div class="plan-corps">
+      <div class="liste-mesures gauche">${[0,1,2,3,4].map(carte).join("")}</div>
+      <div class="silhouette-mensuration">
+        <svg viewBox="0 0 220 520" role="img" aria-label="Silhouette technique avec 12 points de mensuration"><g fill="none" stroke="#d7b86a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="110" cy="38" r="25"/><path d="M110 64v105M78 82h64M78 82l-26 145M142 82l26 145M110 169l-36 220M110 169l36 220M74 389l-20 92M146 389l20 92M54 481l24 0M166 481l-24 0"/>
+          <path d="M82 90l28 22 28-22M52 227l58 18 58-18M70 169l40 58 40-58M58 275l52 20 52-20M74 389l36-34 36 34" stroke="#8fa89e"/>
+          <g fill="#d7b86a" stroke="none"><circle cx="82" cy="108" r="4"/><circle cx="138" cy="108" r="4"/><circle cx="110" cy="82" r="4"/><circle cx="52" cy="227" r="4"/><circle cx="168" cy="227" r="4"/><circle cx="74" cy="169" r="4"/><circle cx="146" cy="169" r="4"/><circle cx="58" cy="275" r="4"/><circle cx="162" cy="275" r="4"/><circle cx="74" cy="389" r="4"/><circle cx="146" cy="389" r="4"/><circle cx="110" cy="481" r="4"/></g>
+        </g></svg>
+      </div>
+      <div class="liste-mesures droite">${[5,6,7,8,9,10,11].map(carte).join("")}</div>
+    </div>
+  </section>`;
+}
+
 function etapeResultat() {
   const c = client;
   if (!c.face || !c.profil) return aller(!c.face ? 4 : 5);
@@ -270,6 +291,7 @@ function etapeResultat() {
   <p>Confiance : <span class="badge ${r.confiance === "élevée" ? "" : r.confiance}">${esc(r.confiance)}</span></p>
   ${r.alertes.length ? `<details class="carte"><summary>Pourquoi ? (${r.alertes.length} remarque${r.alertes.length > 1 ? "s" : ""})</summary>${r.alertes.map(a => `<div class="alerte">${esc(a)}</div>`).join("")}</details>` : ""}
   ${r.confiance === "faible" ? `<div class="alerte">La confiance est faible. Le mieux est de reprendre les photos en suivant les consignes. Vous pouvez aussi envoyer quand même : le tailleur vous appellera pour vérifier.</div>` : ""}
+  ${plancheMensuration(r)}
   <div class="carte"><table><thead><tr><th>Mesure</th><th>Estimation</th></tr></thead><tbody>
   ${M.MESURES.map(([k, lib, expl]) => `<tr><td>${lib}${expl ? `<div class="petit">${expl}</div>` : ""}</td><td class="n grandes">${cm(r.corrigees[k])} <span class="petit">cm</span></td></tr>`).join("")}
   </tbody></table>

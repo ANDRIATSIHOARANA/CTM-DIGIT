@@ -507,10 +507,51 @@ export function apprendreCorrection(demandes) {
 }
 export function appliquerCorrection(k, brut, taille, poids, cal) {
   const c = cal && cal.mesures && cal.mesures[k];
-  if (!c || typeof brut !== "number" || !isFinite(brut)) return brut;
-  if (c.type === "biais") return brut + c.biais;
-  const v = c.coef[0] + c.coef[1] * brut + c.coef[2] * taille + c.coef[3] * (poids || 0);
-  return isFinite(v) ? v : brut;
+  if (c) {
+    if (typeof brut !== "number" || !isFinite(brut)) return brut;
+    if (c.type === "biais") return brut + c.biais;
+    const v = c.coef[0] + c.coef[1] * brut + c.coef[2] * taille + c.coef[3] * (poids || 0);
+    return isFinite(v) ? v : brut;
+  }
+
+  const profil = estimationAnthropometrique(k, taille, poids);
+  if (!isFinite(profil)) return brut;
+  if (typeof brut !== "number" || !isFinite(brut)) return Math.round(profil * 10) / 10;
+
+  const poidsPhoto = {
+    carrure: 0.15,
+    longueur_manche: 0.15,
+    longueur_veste: 0.15,
+    longueur_pantalon: 0.20,
+    ouverture_jambe: 0.35,
+  }[k] ?? 0.55;
+  const v = poidsPhoto * brut + (1 - poidsPhoto) * profil;
+  return Math.round(v * 10) / 10;
+}
+
+function estimationAnthropometrique(k, taille, poids) {
+  if (!(taille >= 130 && taille <= 220) || !(poids >= 35 && poids <= 200)) return NaN;
+  const bmi = poids / (taille / 100) ** 2;
+  const ecartBmi = clamp(bmi - 22, -4, 10);
+  const longueurs = {
+    carrure: 0.24 * taille,
+    longueur_manche: 0.32 * taille,
+    longueur_veste: 0.40 * taille,
+    longueur_pantalon: 0.503 * taille,
+  };
+  if (k in longueurs) return longueurs[k];
+
+  const tours = {
+    tour_poitrine: 68 + 0.096 * taille + 1.8 * ecartBmi,
+    tour_ventre: 70 + 0.080 * taille + 2.3 * ecartBmi,
+    tour_taille_pantalon: 72 + 0.080 * taille + 2.5 * ecartBmi,
+    tour_hanches: 82 + 0.095 * taille + 1.5 * ecartBmi,
+    tour_biceps: 20.8 + 0.070 * taille + 0.7 * ecartBmi,
+    tour_genou: 25 + 0.075 * taille + 0.25 * ecartBmi,
+    tour_cuisse: 36 + 0.120 * taille + 1.2 * ecartBmi,
+    ouverture_jambe: 22.5 + 0.5 * ecartBmi,
+  };
+  return tours[k] ?? NaN;
 }
 function moindresCarres(X, y, frein) {
   const p = X[0].length, A = Array.from({ length: p }, () => new Array(p).fill(0)), b = new Array(p).fill(0);
